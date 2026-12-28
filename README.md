@@ -2,7 +2,7 @@
 
 Plant a street, then scrub through 50 summers to see when the shade arrives.
 
-**Live site:** https://steventeng2022.github.io/slow-shade/
+**Live site:** https://slow-shade.steventeng2022.workers.dev/ (Cloudflare), with a mirror at https://steventeng2022.github.io/slow-shade/
 
 Made for [CrackleHacks 2026](https://cracklehacks.devpost.com/). Theme: plants.
 
