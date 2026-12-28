@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Slow Shade</title>
+<meta name="claude:search" content="An interactive street tree simulator. You plant trees along a sidewalk, scrub through 50 years and the hours of a summer day, and see how much of the walk ends up in shade. Bright yellow sunlit street drawn from above with indigo shadows. Also: urban canopy planner, shade calculator, tree growth simulation.">
+<meta name="description" content="Plant a street, then scrub through 50 summers to see when the shade arrives.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header>
+  <nav aria-label="Main">
+    <a class="brand" href="#top" id="top">Slow Shade</a>
+    <a href="#soil">Soil</a>
+    <a href="#model">Method</a>
+  </nav>
+  <div class="lead">
+    <h1><span id="hYear">In 2052</span>, <span id="hPct">45%</span> of this sidewalk is in shade.</h1>
+    <p>A street tree takes decades to do its job. Plant this street, then drag through 50 summers to see when the shade arrives.
+      <label class="age">I'm <input id="age" type="number" inputmode="numeric" min="1" max="110" value="16"> now,</label>
+      <span id="ageLine">so I'll be 41.</span></p>
+  </div>
+</header>
+
+<main>
+  <section aria-label="Street simulator">
+    <div class="view" id="view">
+      <canvas id="street" tabindex="0" role="application" aria-label="Street seen from above. Left and right arrows move along the street, up and down change sidewalk, Enter plants a tree, Delete removes one." aria-describedby="hint"></canvas>
+    </div>
+    <div class="dock">
+      <p id="hint">Pick a tree, then click or tap beside the road to plant it. Click a trunk to remove it, or drag it with a mouse. Walkers turn red in the sun.</p>
+      <div class="species" id="species" role="radiogroup" aria-label="Tree to plant"></div>
+
+      <div class="time">
+        <div class="row">
+          <button id="play" class="main" type="button">Grow</button>
+          <div class="chartbox">
+            <svg id="chart" aria-hidden="true"></svg>
+            <input id="year" type="range" min="0" max="50" step="1" value="25" aria-label="Year">
+          </div>
+        </div>
+      </div>
+
+      <div class="facts">
+        <p><b id="fGap">0 m</b> <span id="fGapText">longest walk without shade at 15:00</span></p>
+        <p><b id="fHalf">2052</b> <span id="fHalfText">first summer with half the sidewalk shaded</span></p>
+        <p><b id="fCount">10</b> <span id="fCountText">trees standing</span></p>
+      </div>
+
+      <div class="controls">
+        <label>Time of day <output id="hourOut" for="hour">15:00</output>
+          <input id="hour" type="range" min="7" max="17" step="0.25" value="15"></label>
+        <label>Soil for each tree <output id="soilOut" for="soil">30 m³</output>
+          <input id="soil" type="range" min="2" max="100" step="1" value="30"></label>
+        <label>City <select id="city"></select></label>
+        <label>Street direction <select id="up">
+          <option value="0">East to west</option><option value="45">Northwest to southeast</option>
+          <option value="90">North to south</option><option value="135">Northeast to southwest</option></select></label>
+        <label>Tree losses <select id="care">
+          <option value="all">Every tree survives</option><option value="lose">4% die each year</option>
+          <option value="replant">4% die and are replaced</option></select></label>
+      </div>
+      <div class="actions">
+        <button id="better" type="button">Find better spots</button>
+        <button id="pin" type="button" aria-pressed="false">Keep curve to compare</button>
+        <button id="undo" type="button">Undo</button>
+        <button id="clear" type="button">Clear trees</button>
+        <button id="reset" type="button">Start over</button>
+        <button id="copy" type="button" hidden>Copy link</button>
+        <p id="status" role="status"></p>
+      </div>
+    </div>
+  </section>
+
+  <section class="soil" id="soil">
+    <div class="wrap">
+      <div>
+        <h2>The shade is decided underground</h2>
+        <p>Take the same ten London planes in the same spots, 25 years on. Only the soil under each one changes. A tree squeezed into a small pit stays small however long you wait.</p>
+      </div>
+      <div class="bars" id="soilBars"></div>
+      <ul class="why">
+        <li><b>11 to 25°C</b> How much cooler a shaded surface can be than the same material at its peak in full sun. <a href="https://19january2021snapshot.epa.gov/heatislands/using-trees-and-vegetation-reduce-heat-islands_.html">US EPA</a></li>
+        <li><b>19 to 28 years</b> Estimated average life of a street tree. Many die before their best shade. <a href="https://earth.sas.upenn.edu/content/street-tree-survival-rates-meta-analysis-previous-studies-and-application-field-survey">Roman and Scatena, 2011</a></li>
+        <li><b>0.6 m³ per m²</b> Soil needed for each square metre of crown, a common rule of thumb. <a href="https://www.asla.org/2016/01/05/urban-design-and-tree-planting-spaces/">ASLA</a></li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="model" id="model">
+    <div class="wrap">
+      <h2>Every shadow is calculated</h2>
+      <div class="cols">
+        <div><h3>Sun</h3><p>The sun's height and direction come from the city's latitude, a mid-summer date and the solar hour.</p></div>
+        <div><h3>Growth</h3><p>Each species follows an S-shaped growth curve. Its final crown is capped by the soil you give it.</p></div>
+        <div><h3>Shade</h3><p>320 points on the sidewalks each send a ray toward the sun, every hour from 10:00 to 16:00. Buildings block it; crowns let some light through.</p></div>
+        <div><h3>Better spots</h3><p>The planner tries 158 positions for every tree and keeps the one that blocks the most sun, favouring stretches that are still bare.</p></div>
+      </div>
+      <h3>How wide the crowns get, with 80 m³ of soil</h3>
+      <div class="growth" id="growth"></div>
+      <h3>What it leaves out</h3>
+      <p class="limits">Species sizes and growth rates are rounded, illustrative values, not local survey data. The model skips water, pests, pruning, cloud and air temperature, and it doesn't check whether a species suits your climate. The 4% yearly loss sits inside the 3.5 to 5.1% range Roman and Scatena found. Use it to compare ideas, then ask your city's tree team what grows well there.</p>
+    </div>
+  </section>
+</main>
+<footer><p>Slow Shade, made for CrackleHacks 2026. Theme: plants. Typeface: Overpass.</p><a href="#top">Back to the street</a></footer>
+<script src="js/model.js"></script>
+<script src="js/render.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
