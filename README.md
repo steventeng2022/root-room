@@ -2,6 +2,8 @@
 
 More street trees, or more room for their roots? Set a budget and see which one shades the sidewalk.
 
+**Live site:** https://steventeng2022.github.io/root-room/
+
 Made for [UrbanForge 2026](https://urbanforge.devpost.com/). It extends [Slow Shade](https://github.com/steventeng2022/slow-shade), our street shade simulator.
 
 ## The idea
