@@ -12,6 +12,15 @@ Cities plant trees to cool hot streets, but a new street tree gives almost no sh
 
 The main finding: with the same ten trees in the same spots, shade after 25 years goes from about 21% of the sidewalk in small 3 m³ pits to about 60% with 80 m³ of soil each. Soil matters more than waiting.
 
+## How to use it
+
+1. **Pick a tree.** Big crowns give more shade, but some species take longer to get there.
+2. **Plant it.** Click or tap the brown strip on either side of the road. Click a trunk to remove a tree, or drag it with a mouse to move it.
+3. **Watch the shade arrive.** Press **Grow**, or drag the slider to any year. Walkers are red in the sun and white in the shade.
+4. **Try to get more shade.** Change the soil, city, street direction or tree losses, or press **Find better spots**. **Keep curve to compare** leaves a red line on the chart to measure your next change against.
+
+With a keyboard: focus the street, move with the arrow keys, press Enter to plant and Delete to remove.
+
 ## Run it
 
 Open `index.html` in a browser. There is no build step and nothing to install.
@@ -20,7 +29,7 @@ Run the model's tests (needs Node 18 or later):
 
     node --test
 
-To host it on GitHub Pages, push this folder to a repository and turn on Pages for the main branch.
+Every push to `main` redeploys both the Cloudflare site and the GitHub Pages mirror. `wrangler.jsonc` and `.assetsignore` tell Cloudflare what to publish.
 
 ## How it works
 

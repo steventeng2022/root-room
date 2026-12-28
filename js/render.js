@@ -101,7 +101,7 @@
       const b = this.c.getBoundingClientRect();
       return { x: (e.clientX - b.left) / this.s + X0, y: (e.clientY - b.top) / this.s + TOP };
     }
-    draw({ sun, list, ghost, focus, active, walkers }) {
+    draw({ sun, list, ghost, focus, active, walkers, tip }) {
       const { ctx, s, r } = this, W = X1 - X0;
       ctx.setTransform(s * r, 0, 0, s * r, -X0 * s * r, -TOP * s * r);
       const rect = (c, y, h, x = X0, w = W) => { ctx.fillStyle = c; ctx.fillRect(x, y, w, h); };
@@ -136,8 +136,20 @@
         ...walkers.map(w => ({ y: w.y, f: () => drawWalker(ctx, w, M.light(w.x, w.y, sun, list)) }))];
       if (ghost) things.push({ y: ghost.y, f: () => drawTree(ctx, ghost, sun, true) });
       things.sort((a, b) => a.y - b.y).forEach(t => t.f());
+      if (tip) this.tip(...tip);
       if (focus) { ctx.strokeStyle = '#e0322b'; ctx.lineWidth = .25; ctx.strokeRect(focus.x - 1, focus.y - 1, 2, 2); }
     }
+  };
+  /* First-visit label pointing at an empty planting spot. */
+  window.Street.prototype.tip = function (x, y, text) {
+    const { ctx, s } = this, u = 1 / s;                       // u = one screen pixel in metres
+    ctx.font = `800 ${16 * u}px Overpass, sans-serif`;
+    const w = ctx.measureText(text).width + 28 * u, h = 38 * u, top = y - 22 * u - h;
+    ctx.fillStyle = '#1c1a4a';
+    ctx.beginPath(); ctx.roundRect(x - w / 2, top, w, h, 8 * u);
+    ctx.moveTo(x - 9 * u, top + h - u); ctx.lineTo(x + 9 * u, top + h - u); ctx.lineTo(x, y - 9 * u); ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(text, x, top + h / 2 + u);
+    ctx.strokeStyle = '#1c1a4a'; ctx.lineWidth = 3 * u; ctx.beginPath(); ctx.arc(x, y, 7 * u, 0, 7); ctx.stroke();
   };
   window.Street.tree = (ctx, sp, x, y, dims) => drawTree(ctx, { ...dims, x, y, tree: { id: 3, sp } }, { x: -.5, y: 0, z: .85 });
 })();

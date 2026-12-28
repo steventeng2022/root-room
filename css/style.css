@@ -25,7 +25,10 @@ canvas{display:block;width:100%;min-width:820px;cursor:pointer;touch-action:pan-
 canvas:focus-visible{outline-offset:-4px}
 
 .dock{background:var(--white);padding-block:18px 32px;display:grid;gap:20px}
-#hint{font-size:16px}
+.step{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:2px 32px;align-items:baseline}
+.step:not(:first-child){margin-top:20px}
+.step h2{font-size:24px;line-height:1.2;letter-spacing:-.01em}
+.step p{max-width:75ch;font-size:16px}
 .species{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
 .species label{display:grid;grid-template-columns:44px minmax(0,1fr);align-items:center;gap:8px;padding:8px;border-radius:10px;cursor:pointer;line-height:1.2;font-weight:600;font-size:15px}
 .species label:hover{background:var(--pale)}
@@ -81,6 +84,6 @@ select{display:block;width:100%;height:44px;font:400 16px Overpass,sans-serif;co
 footer{background:var(--ink);color:var(--white);padding-block:24px;display:flex;flex-wrap:wrap;gap:8px 32px;justify-content:space-between}
 
 @media(max-width:1000px){.species{grid-template-columns:repeat(3,minmax(0,1fr))}.controls{grid-template-columns:repeat(2,minmax(0,1fr))}.cols{grid-template-columns:repeat(2,minmax(0,1fr))}.growth{grid-template-columns:repeat(3,minmax(0,1fr))}}
-@media(max-width:760px){.lead,.soil .wrap,.why{grid-template-columns:minmax(0,1fr)}}
-@media(max-width:520px){.species{grid-template-columns:repeat(2,minmax(0,1fr))}.controls,.cols{grid-template-columns:minmax(0,1fr)}.growth{grid-template-columns:repeat(2,minmax(0,1fr))}.row{grid-template-columns:minmax(0,1fr);gap:8px}.main{order:2}.facts{gap:12px}.facts b{font-size:26px}.facts p{font-size:14px}}
+@media(max-width:760px){.step{grid-template-columns:minmax(0,1fr)}.lead,.soil .wrap,.why{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:520px){nav{gap:0 16px}.brand{font-size:18px}nav a{font-size:15px}.species{grid-template-columns:repeat(2,minmax(0,1fr))}.controls,.cols{grid-template-columns:minmax(0,1fr)}.growth{grid-template-columns:repeat(2,minmax(0,1fr))}.row{grid-template-columns:minmax(0,1fr);gap:8px}.main{order:2}.facts{gap:12px}.facts b{font-size:26px}.facts p{font-size:14px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}

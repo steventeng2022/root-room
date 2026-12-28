@@ -13,6 +13,7 @@
 <header>
   <nav aria-label="Main">
     <a class="brand" href="#top" id="top">Slow Shade</a>
+    <a href="#use">How to use</a>
     <a href="#soil">Soil</a>
     <a href="#model">Method</a>
   </nav>
@@ -29,10 +30,13 @@
     <div class="view" id="view">
       <canvas id="street" tabindex="0" role="application" aria-label="Street seen from above. Left and right arrows move along the street, up and down change sidewalk, Enter plants a tree, Delete removes one." aria-describedby="hint"></canvas>
     </div>
-    <div class="dock">
-      <p id="hint">Pick a tree, then click or tap beside the road to plant it. Click a trunk to remove it, or drag it with a mouse. Walkers turn red in the sun.</p>
+    <div class="dock" id="use">
+      <div class="step"><h2>1. Pick a tree</h2><p>Big crowns give more shade. Some species take longer to get there.</p></div>
       <div class="species" id="species" role="radiogroup" aria-label="Tree to plant"></div>
 
+      <div class="step"><h2>2. Plant it on the street above</h2><p id="hint">Click or tap the brown strip on either side of the road. To remove a tree, click its trunk. To move one, drag its trunk with a mouse.</p></div>
+
+      <div class="step"><h2>3. Watch the shade arrive</h2><p>Press <b>Grow</b>, or drag the slider to any year. The purple area is how much of the sidewalk is shaded. Walkers on the street are red in the sun and white in the shade.</p></div>
       <div class="time">
         <div class="row">
           <button id="play" class="main" type="button">Grow</button>
@@ -49,6 +53,7 @@
         <p><b id="fCount">10</b> <span id="fCountText">trees standing</span></p>
       </div>
 
+      <div class="step"><h2>4. Try to get more shade</h2><p>Change the conditions, or let <b>Find better spots</b> move your trees for you. <b>Keep curve to compare</b> leaves a red line on the chart, so you can see what your next change does.</p></div>
       <div class="controls">
         <label>Time of day <output id="hourOut" for="hour">15:00</output>
           <input id="hour" type="range" min="7" max="17" step="0.25" value="15"></label>
@@ -105,7 +110,7 @@
     </div>
   </section>
 </main>
-<footer><p>Slow Shade, made for CrackleHacks 2026. Theme: plants. Typeface: Overpass.</p><a href="#top">Back to the street</a></footer>
+<footer><p>Slow Shade, made for CrackleHacks 2026. Theme: plants. Typeface: Overpass.</p><a href="https://github.com/steventeng2022/slow-shade">Source code</a><a href="#top">Back to the street</a></footer>
 <script src="js/model.js"></script>
 <script src="js/render.js"></script>
 <script src="js/app.js"></script>

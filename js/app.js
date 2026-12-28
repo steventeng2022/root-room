@@ -32,13 +32,14 @@
   let plan = shared || clean(saved?.plan) || fresh();
   let year = 25, shown = 25, hour = 15, species = 'plane', data = [], pinned = null, undo = [];
   let ghost = null, active = null, focus = null, drag = null, playing = false, visible = true, dirty = true, last = 0;
+  let planted = !!saved?.planted;
   if (saved?.age >= 1 && saved.age <= 110) $('age').value = Math.round(saved.age);
 
   const street = new window.Street($('street'));
   const walkers = [[8, 11.6, 1.1], [47, 11, -.9], [70, 11.8, 1], [22, 26.6, -1], [55, 27.2, 1.2], [38, 26.9, .85]]
     .map(([x, y, v]) => ({ x, y, v, step: x }));
 
-  const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ plan, age: +$('age').value })); } catch { /* fine */ } };
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ plan, planted, age: +$('age').value })); } catch { /* fine */ } };
   const say = t => { $('status').textContent = t; };
   const named = sp => sp === 'plane' ? 'London plane' : M.SPECIES[sp].name.toLowerCase();
   const pct = v => Math.round(v * 100) + '%';
@@ -103,6 +104,7 @@
     if (plan.trees.length >= 40) return say('That is 40 trees, the most this street can hold. Remove one first.');
     if (near(x, side, 2)) return say('Too close to the next tree. Leave at least 2 m.');
     const before = data[year];
+    planted = true;
     change(() => plan.trees.push(T(Math.max(0, ...plan.trees.map(t => t.id)) + 1, x, side, species)));
     say(`Planted a ${named(species)} in ${START}. Shade in ${START + year}: ${pct(before)} to ${pct(data[year])}.`);
   }
@@ -216,7 +218,8 @@
     if (!visible || (calm && !dirty)) return;
     if (!calm) for (const w of walkers) { w.x += w.v * dt; w.step += Math.abs(w.v) * dt * 5; if (w.x > 86) w.x = -6; if (w.x < -6) w.x = 86; }
     dirty = false;
-    street.draw({ sun: M.sun(M.CITIES[plan.city].lat, hour, plan.up), list: M.crowns(plan, shown), ghost, focus, active: active ?? drag?.t?.id, walkers });
+    street.draw({ sun: M.sun(M.CITIES[plan.city].lat, hour, plan.up), list: M.crowns(plan, shown), ghost, focus, active: active ?? drag?.t?.id, walkers,
+      tip: !planted && !ghost && !near(21, 0, 2) ? [21, M.STRIPS[0], 'Plant on the brown strip'] : null });
   }
   const io = new IntersectionObserver(([e]) => { visible = e.isIntersecting; dirty = true; }); io.observe(cv);
   const ro = new ResizeObserver(() => { street.fit(); chart(); dirty = true; }); ro.observe($('view')); ro.observe($('chart'));
