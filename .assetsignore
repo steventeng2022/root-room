@@ -1,0 +1,7 @@
+# Publish only the site itself
+*
+!index.html
+!css
+!css/**
+!js
+!js/**
