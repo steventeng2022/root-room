@@ -1,4 +1,4 @@
-/* Slow Shade: the model. No DOM in here, so Node can test it.
+/* Root Room: the model, extended from Slow Shade. No DOM in here, so Node can test it.
    Units are metres, years and solar hours. x runs along the street,
    y runs across it (0 = back of the block, growing toward the viewer), z is up. */
 (function (root) {
@@ -156,6 +156,18 @@
     return 1 - sum / lit.length;
   }
 
+  /* The same average for each sidewalk by itself: [far, near]. */
+  function sides(plan, year) {
+    const { suns, lit } = bare(plan), list = crowns(plan, year), sum = [0, 0];
+    let i = 0;
+    for (const s of suns) for (const [x, y] of CELLS) {
+      let l = lit[i++];
+      if (l) for (const c of list) if (hitsCrown(x, y, s, c)) l *= 1 - c.block;
+      sum[y < 19 ? 0 : 1] += l;
+    }
+    return sum.map(v => 1 - v / (lit.length / 2));
+  }
+
   function curve(plan) {
     const out = [];
     for (let y = 0; y <= SPAN; y++) out.push(shade(plan, y));
@@ -176,39 +188,67 @@
     return best;
   }
 
+  /* Which ground points a crown at x = 0 shades, as metre offsets along the street.
+     Sidewalk points sit 1 m apart and slots are whole metres, so one footprint per
+     sidewalk serves every slot: the planner shifts it instead of casting rays again. */
+  function footprint(suns, z, side) {
+    const out = [], c = { ...z, x: 0, y: STRIPS[side] };
+    suns.forEach((s, h) => WALK_ROWS.forEach((y, r) => {
+      let a = null, b = null;
+      for (let d = -LENGTH + 0.5; d < LENGTH; d++) if (hitsCrown(d, y, s, c)) { a ??= d; b = d; }
+      if (a !== null) out.push([(h * WALK_ROWS.length + r) * LENGTH, r * LENGTH, a - 0.5, b - 0.5]);
+    }));
+    return out;                                // [start of row in `left`, start of row in one hour, first, last]
+  }
+
+  const SLOTS = [];
+  for (const side of [0, 1]) for (let x = 1; x < LENGTH; x++) SLOTS.push({ x, side });
+
   /* Greedy placement: biggest crowns first, each into the slot that removes the
      most sunlight. Spots that are sunny all day count for more, so the planner
-     doesn't pile every tree onto one sidewalk and leave the other bare. */
+     doesn't pile every tree onto one sidewalk and leave the other bare. Then each
+     tree gets one chance to move somewhere better now the others are in place. */
   function place(plan, year, power) {
-    const { suns, lit } = bare(plan), left = Float32Array.from(lit), hits = {};
-    const slots = [];
-    for (const side of [0, 1]) for (let x = 1; x < LENGTH; x++) slots.push({ x, side });
-    const at = Math.max(5, year);
+    const { suns, lit } = bare(plan), left = Float32Array.from(lit), prints = {}, n0 = CELLS.length;
+    const at = Math.max(5, year), sunny = new Float32Array(n0), weight = new Float32Array(n0);
     const sized = plan.trees.map(t => ({ t, z: size(t.sp, at, plan.soil) })).sort((a, b) => b.z.d - a.z.d);
-    const placed = [], n0 = CELLS.length;
-    for (const { t, z } of sized) {
-      const sunny = new Float32Array(n0);
-      left.forEach((l, i) => { sunny[i % n0] += l / suns.length; });
-      hits[t.sp] ??= slots.map(o => {
-        const c = { ...z, x: o.x, y: STRIPS[o.side] }, list = [];
-        let i = 0;
-        for (const s of suns) for (const [x, y] of CELLS) { if (lit[i] && hitsCrown(x, y, s, c)) list.push(i); i++; }
-        return list;
-      });
-      for (let gap = Math.min(5, z.d * 0.7 + 2); ; gap /= 2) {
-        let best = -1, gain = -1;
-        slots.forEach((o, n) => {
-          if (placed.some(p => p.side === o.side && Math.abs(p.x - o.x) < gap)) return;
-          let g = 0;
-          for (const i of hits[t.sp][n]) g += left[i] * sunny[i % n0] ** power;
-          if (g > gain) { gain = g; best = n; }
-        });
-        if (best < 0) { if (gap < 0.5) return plan.trees; continue; }
-        for (const i of hits[t.sp][best]) left[i] *= 1 - SPECIES[t.sp].block;
-        placed.push({ ...t, ...slots[best] });
-        break;
+    for (const { t, z } of sized) prints[t.sp] ??= [footprint(suns, z, 0), footprint(suns, z, 1)];
+    const each = (sp, o, fn) => {
+      for (const [row, cell, a, b] of prints[sp][o.side]) {
+        const lo = Math.max(0, a + o.x), hi = Math.min(LENGTH - 1, b + o.x);
+        for (let x = lo; x <= hi; x++) fn(row + x, cell + x);
       }
+    };
+    const choose = (sp, d, others) => {
+      sunny.fill(0);
+      for (let i = 0; i < left.length; i++) sunny[i % n0] += left[i] / suns.length;
+      for (let i = 0; i < n0; i++) weight[i] = sunny[i] ** power;
+      for (let gap = Math.min(5, d * 0.7 + 2); gap >= 0.5; gap /= 2) {
+        let best = null, gain = -1;
+        for (const o of SLOTS) {
+          if (others.some(p => p.side === o.side && Math.abs(p.x - o.x) < gap)) continue;
+          let g = 0;
+          each(sp, o, (i, c) => { g += left[i] * weight[c]; });
+          if (g > gain + 1e-6) { gain = g; best = o; }
+        }
+        if (best) return best;
+      }
+      return null;
+    };
+    const cast = (t, k) => each(t.sp, t, i => { left[i] *= k; });
+    const placed = [];
+    for (const { t, z } of sized) {
+      const o = choose(t.sp, z.d, placed);
+      if (!o) return plan.trees;
+      const put = { ...t, ...o }; placed.push(put); cast(put, 1 - SPECIES[t.sp].block);
     }
+    placed.forEach((t, i) => {
+      const k = 1 - SPECIES[t.sp].block;
+      cast(t, 1 / k);
+      const o = choose(t.sp, sized[i].z.d, placed.filter(p => p !== t));
+      if (o) Object.assign(t, o);
+      cast(t, k);
+    });
     return placed;
   }
 
@@ -218,6 +258,54 @@
     return shade({ ...plan, trees: even }, year) > shade(plan, year) + 0.002 ? even : place(plan, year, 0);
   }
 
-  const api = { LENGTH, STRIPS, SPAN, HOURS, SPECIES, CITIES, BUILDINGS, sun, soilCrown, size, random, ageAt, crowns, hitsCrown, hitsBox, light, shade, curve, longestGap, optimise };
+  /* ---- Money ----
+     Every tree comes with a basic planting pit. Whatever the budget has left after
+     planting buys root room, shared equally between the trees. */
+  const PIT = 2, MAX_TREES = 40, YEARLY_LOSS = 0.04;
+  const PRICES = { tree: 3500, soil: 900 };    // US$ per tree planted and established, US$ per m3 of root room
+
+  /* What one tree costs over the plan: itself, plus replacements when they are paid for. */
+  const treeCost = (plan, year) => plan.prices.tree * (1 + (plan.care === 'replant' ? YEARLY_LOSS * year : 0));
+  const mostTrees = (plan, year) => Math.min(MAX_TREES, Math.floor(plan.budget / treeCost(plan, year) + 1e-9));
+  function soilEach(plan, n, year) {
+    if (!n) return PIT;
+    return PIT + Math.max(0, plan.budget / n - treeCost(plan, year)) / plan.prices.soil;
+  }
+  function costs(plan, year) {
+    const n = plan.trees.length, planting = n * plan.prices.tree;
+    const replacing = n * treeCost(plan, year) - planting;
+    const soil = n * (soilEach(plan, n, year) - PIT) * plan.prices.soil;
+    return { planting, replacing, soil, total: planting + replacing + soil };
+  }
+
+  /* Trees that die are drawn at random, so a plan with losses is scored on the
+     average of several possible futures instead of one lucky or unlucky draw. */
+  function expected(plan, year) {
+    if (plan.care === 'all') return shade(plan, year);
+    let sum = 0;
+    for (let k = 1; k <= 12; k++) sum += shade({ ...plan, trees: plan.trees.map(t => ({ ...t, id: t.id + k * 1000 })) }, year);
+    return sum / 12;
+  }
+
+  /* The best street this budget can buy with exactly n trees of one species. */
+  function streetFor(plan, n, sp, year) {
+    const soil = soilEach(plan, n, year), base = { ...plan, soil, trees: Array.from({ length: n }, (_, i) => ({ id: i + 1, x: 0, side: 0, sp })) };
+    let best = null;
+    for (const power of [2, 1, 0]) {
+      const p = { ...base, trees: place(base, year, power) }, v = shade(p, year);
+      if (!best || v > best.v + 0.02) best = { v, plan: p };   // keep the more even layout unless another is clearly better
+    }
+    return { n, sp, soil, trees: best.plan.trees, shade: plan.care === 'all' ? best.v : expected(best.plan, year) };
+  }
+
+  /* ---- Storm water ----
+     Root room also stores rain, if the street drains into it. STORE is the share of
+     soil volume that fills between field capacity and saturation. */
+  const STORE = 0.19, STREET_WIDTH = 18;
+  const storage = (plan) => plan.trees.length * plan.soil * STORE;             // m3
+  const stormDepth = plan => storage(plan) / (LENGTH * STREET_WIDTH) * 1000;   // mm of rain over the whole street
+
+  const api = { LENGTH, STRIPS, SPAN, HOURS, SPECIES, CITIES, BUILDINGS, sun, soilCrown, size, random, ageAt, crowns, hitsCrown, hitsBox, light, shade, sides, curve, longestGap, optimise, place,
+    PIT, MAX_TREES, PRICES, STORE, mostTrees, soilEach, costs, expected, streetFor, storage, stormDepth };
   if (typeof module !== 'undefined') module.exports = api; else root.Model = api;
 })(typeof self !== 'undefined' ? self : this);

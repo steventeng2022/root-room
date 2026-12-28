@@ -41,3 +41,41 @@ test('optimiser keeps the same trees and improves a clumped plan', () => {
   assert.deepEqual(q.trees.map(t => t.id).sort(), p.trees.map(t => t.id).sort());
   assert.ok(M.shade(q, 25) > M.shade(p, 25));
 });
+
+const budgeted = (o = {}) => ({ city: 'phoenix', up: 0, care: 'all', goal: 25, budget: 150000, prices: M.PRICES, trees: [], ...o });
+test('every number of trees costs the whole budget, and never more', () => {
+  for (const care of ['all', 'replant']) {
+    const p = budgeted({ care }), most = M.mostTrees(p, 25);
+    for (let n = 1; n <= most; n++) {
+      const trees = Array.from({ length: n }, () => ({})), c = M.costs({ ...p, trees }, 25);
+      near(c.total, p.budget, 0.01);
+      assert.ok(M.soilEach(p, n, 25) >= M.PIT);
+    }
+    assert.ok((most + 1) * p.prices.tree * (care === 'replant' ? 2 : 1) > p.budget || most === M.MAX_TREES);
+  }
+});
+test('more trees on the same budget means less soil for each', () => {
+  const p = budgeted();
+  for (let n = 1; n < 40; n++) assert.ok(M.soilEach(p, n, 25) > M.soilEach(p, n + 1, 25));
+});
+test('the planner keeps its trees on the street, apart, and scores them with the same rays', () => {
+  for (const n of [1, 11, 40]) {
+    const p = budgeted(), r = M.streetFor(p, n, 'plane', 25);
+    assert.equal(r.trees.length, n);
+    near(r.shade, M.shade({ ...p, soil: r.soil, trees: r.trees }, 25), 1e-9);
+    r.trees.forEach((a, i) => r.trees.slice(i + 1).forEach(b => assert.ok(a.side !== b.side || a.x !== b.x)));
+  }
+});
+test('planned streets beat evenly spaced ones', () => {
+  const p = budgeted(), r = M.streetFor(p, 10, 'plane', 25);
+  const even = Array.from({ length: 10 }, (_, i) => ({ id: i + 1, x: 8 + 16 * (i >> 1), side: i % 2, sp: 'plane' }));
+  assert.ok(r.shade > M.shade({ ...p, soil: r.soil, trees: even }, 25));
+});
+test('storm water: 10 trees with 30 m3 hold 57 m3, or about 40 mm over the street', () => {
+  const p = budgeted({ soil: 30, trees: Array.from({ length: 10 }, () => ({})) });
+  near(M.storage(p), 57, 1e-9); near(M.stormDepth(p), 57 / 1440 * 1000, 1e-9);
+});
+test('shade on the two sidewalks averages to the headline number', () => {
+  const p = budgeted(), r = M.streetFor(p, 12, 'plane', 25), q = { ...p, soil: r.soil, trees: r.trees }, [far, near_] = M.sides(q, 25);
+  near((far + near_) / 2, M.shade(q, 25), 1e-6);
+});

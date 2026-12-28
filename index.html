@@ -2,9 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Slow Shade</title>
-<meta name="claude:search" content="An interactive street tree simulator. You plant trees along a sidewalk, scrub through 50 years and the hours of a summer day, and see how much of the walk ends up in shade. Bright yellow sunlit street drawn from above with indigo shadows. Also: urban canopy planner, shade calculator, tree growth simulation.">
-<meta name="description" content="Plant a street, then scrub through 50 summers to see when the shade arrives.">
+<title>Root Room</title>
+<meta name="description" content="More street trees, or more room for their roots? Set a budget and see which one shades the sidewalk.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap">
 <link rel="stylesheet" href="css/style.css">
@@ -12,105 +11,132 @@
 <body>
 <header>
   <nav aria-label="Main">
-    <a class="brand" href="#top" id="top">Slow Shade</a>
-    <a href="#use">How to use</a>
-    <a href="#soil">Soil</a>
+    <a class="brand" href="#top" id="top">Root Room</a>
+    <a href="#use">Plan a street</a>
+    <a href="#finding">Finding</a>
     <a href="#model">Method</a>
   </nav>
   <div class="lead">
-    <h1><span id="hYear">In 2052</span>, <span id="hPct">45%</span> of this sidewalk is in shade.</h1>
-    <p>A street tree takes decades to do its job. Plant this street, then drag through 50 summers to see when the shade arrives.
-      <label class="age">I'm <input id="age" type="number" inputmode="numeric" min="1" max="110" value="16"> now,</label>
-      <span id="ageLine">so I'll be 41.</span></p>
+    <h1><span id="hMoney">$150,000</span> buys <span id="hTrees">40 trees</span> and shades <span id="hPct">26%</span> of this sidewalk <span id="hYear">in 2052</span>.</h1>
+    <div class="offer">
+      <p id="offer">Working out what else the same money could buy.</p>
+      <button id="show" class="main" type="button" hidden>Show me</button>
+    </div>
   </div>
 </header>
 
 <main>
-  <section aria-label="Street simulator">
+  <section aria-label="Street planner">
     <div class="view" id="view">
       <canvas id="street" tabindex="0" role="application" aria-label="Street seen from above. Left and right arrows move along the street, up and down change sidewalk, Enter plants a tree, Delete removes one." aria-describedby="hint"></canvas>
     </div>
     <div class="dock" id="use">
-      <div class="step"><h2>1. Pick a tree</h2><p>Big crowns give more shade. Some species take longer to get there.</p></div>
-      <div class="species" id="species" role="radiogroup" aria-label="Tree to plant"></div>
+      <p id="sides" class="hint"></p>
+      <p id="hint" class="hint">Purple is shade. Walkers are red in the sun and white in the shade. To plan by hand, click the brown strip to add a tree, click a trunk to remove it, or drag it with a mouse. Every tree you add takes root room from the others.</p>
+      <p id="status" role="status"></p>
 
-      <div class="step"><h2>2. Plant it on the street above</h2><p id="hint">Click or tap the brown strip on either side of the road. To remove a tree, click its trunk. To move one, drag its trunk with a mouse.</p></div>
+      <div class="step"><h2>1. Set the budget</h2><p>Each tree comes with a small 2 m³ pit. Money left after planting buys more soil for roots, shared equally.</p></div>
+      <div class="budget">
+        <label class="wide">Budget for this 80 m street <output id="budgetOut" for="budget">$150,000</output>
+          <input id="budget" type="range" min="20000" max="400000" step="5000" value="150000"></label>
+        <div class="money" id="money"></div>
+        <details><summary>Change the prices</summary>
+          <div class="prices">
+            <label>Planting and early care, per tree (US$) <input id="pTree" type="number" inputmode="numeric" min="100" max="20000" step="100"></label>
+            <label>Root room, per m³ of soil (US$) <input id="pSoil" type="number" inputmode="numeric" min="50" max="5000" step="10"></label>
+          </div></details>
+      </div>
 
-      <div class="step"><h2>3. Watch the shade arrive</h2><p>Press <b>Grow</b>, or drag the slider to any year. The purple area is how much of the sidewalk is shaded. Walkers on the street are red in the sun and white in the shade.</p></div>
-      <div class="time">
-        <div class="row">
-          <button id="play" class="main" type="button">Grow</button>
-          <div class="chartbox">
-            <svg id="chart" aria-hidden="true"></svg>
-            <input id="year" type="range" min="0" max="50" step="1" value="25" aria-label="Year">
-          </div>
+      <div class="step"><h2>2. More trees, or more root room?</h2><p>Every point on this line costs the same. Move left for fewer trees with more soil, or right for more trees in smaller pits.</p></div>
+      <div class="mix">
+        <div class="actions">
+          <button id="most" type="button" aria-pressed="false">As many trees as possible</button>
+          <button id="best" type="button" aria-pressed="false">Best mix for shade</button>
+        </div>
+        <div class="chartbox"><svg id="mixChart" aria-hidden="true"></svg>
+          <input id="count" type="range" min="1" max="40" step="1" value="40" aria-label="Number of trees"></div>
+        <details><summary>See the numbers</summary><div class="scroll"><table id="mixTable"></table></div></details>
+      </div>
+
+      <div class="step"><h2>3. Pick a tree</h2><p>Big crowns give more shade, but some species take longer to get there.</p></div>
+      <div class="species" id="species" role="radiogroup" aria-label="Species"></div>
+      <div class="actions"><button id="compare" type="button">Find the best species and mix</button></div>
+
+      <div class="step"><h2>4. Watch the shade arrive</h2><p>Press <b>Grow</b>, or drag to any year. The red line is the same budget spent on as many trees as possible.</p></div>
+      <div class="row">
+        <button id="play" class="main" type="button">Grow</button>
+        <div class="chartbox">
+          <svg id="chart" aria-hidden="true"></svg>
+          <input id="year" type="range" min="0" max="50" step="1" value="25" aria-label="Year">
         </div>
       </div>
-
       <div class="facts">
-        <p><b id="fGap">0 m</b> <span id="fGapText">longest walk without shade at 15:00</span></p>
-        <p><b id="fHalf">2052</b> <span id="fHalfText">first summer with half the sidewalk shaded</span></p>
-        <p><b id="fCount">10</b> <span id="fCountText">trees standing</span></p>
+        <p><b id="fSoil"></b> of root room for each tree</p>
+        <p><b id="fStorm"></b> of rain the soil can hold, if the street drains into it</p>
+        <p><b id="fGap"></b> <span id="fGapText"></span></p>
+        <p><b id="fHalf"></b> <span id="fHalfText"></span></p>
       </div>
 
-      <div class="step"><h2>4. Try to get more shade</h2><p>Change the conditions, or let <b>Find better spots</b> move your trees for you. <b>Keep curve to compare</b> leaves a red line on the chart, so you can see what your next change does.</p></div>
+      <div class="step"><h2>5. Test the plan</h2><p>See if it still works in another city, on a street that runs another way, or when trees die. Then print a one-page brief to share.</p></div>
       <div class="controls">
-        <label>Time of day <output id="hourOut" for="hour">15:00</output>
-          <input id="hour" type="range" min="7" max="17" step="0.25" value="15"></label>
-        <label>Soil for each tree <output id="soilOut" for="soil">30 m³</output>
-          <input id="soil" type="range" min="2" max="100" step="1" value="30"></label>
+        <label>Plan for shade by <select id="goal"><option value="10">2037</option><option value="25">2052</option><option value="40">2067</option></select></label>
         <label>City <select id="city"></select></label>
         <label>Street direction <select id="up">
           <option value="0">East to west</option><option value="45">Northwest to southeast</option>
           <option value="90">North to south</option><option value="135">Northeast to southwest</option></select></label>
         <label>Tree losses <select id="care">
           <option value="all">Every tree survives</option><option value="lose">4% die each year</option>
-          <option value="replant">4% die and are replaced</option></select></label>
+          <option value="replant">4% die, budget replaces them</option></select></label>
+        <label>Time of day <output id="hourOut" for="hour">15:00</output>
+          <input id="hour" type="range" min="7" max="17" step="0.25" value="15"></label>
       </div>
       <div class="actions">
-        <button id="better" type="button">Find better spots</button>
-        <button id="pin" type="button" aria-pressed="false">Keep curve to compare</button>
-        <button id="undo" type="button">Undo</button>
-        <button id="clear" type="button">Clear trees</button>
-        <button id="reset" type="button">Start over</button>
+        <button id="print" class="main" type="button">Print a street brief</button>
         <button id="copy" type="button" hidden>Copy link</button>
-        <p id="status" role="status"></p>
+        <button id="undo" type="button">Undo</button>
+        <button id="reset" type="button">Start over</button>
       </div>
     </div>
   </section>
 
-  <section class="soil" id="soil">
+  <section class="soil" id="finding">
     <div class="wrap">
       <div>
-        <h2>The shade is decided underground</h2>
-        <p>Take the same ten London planes in the same spots, 25 years on. Only the soil under each one changes. A tree squeezed into a small pit stays small however long you wait.</p>
+        <h2>Fewer trees can mean more shade</h2>
+        <p>Each pair spends the same money on London planes along an east to west street in Phoenix, 25 years on. One buys as many trees as it can, up to 40. The other buys fewer trees and gives the rest of the money to their roots.</p>
+        <p>It depends on the street. Across 144 tests of prices, budgets, cities and directions, the best mix was typically 9 points ahead on east to west streets, but only 1 to 3 points ahead on the others. So test yours before you plant.</p>
+        <p class="key"><span class="a">As many trees as possible</span><span class="b">Best mix</span></p>
       </div>
-      <div class="bars" id="soilBars"></div>
+      <div class="bars" id="pairs" aria-live="off"></div>
       <ul class="why">
+        <li><b>0.6 m³ per m²</b> Soil needed for each square metre of crown, a common rule of thumb. It's why small pits keep trees small. <a href="https://www.asla.org/2016/01/05/urban-design-and-tree-planting-spaces/">ASLA</a></li>
         <li><b>11 to 25°C</b> How much cooler a shaded surface can be than the same material at its peak in full sun. <a href="https://19january2021snapshot.epa.gov/heatislands/using-trees-and-vegetation-reduce-heat-islands_.html">US EPA</a></li>
-        <li><b>19 to 28 years</b> Estimated average life of a street tree. Many die before their best shade. <a href="https://earth.sas.upenn.edu/content/street-tree-survival-rates-meta-analysis-previous-studies-and-application-field-survey">Roman and Scatena, 2011</a></li>
-        <li><b>0.6 m³ per m²</b> Soil needed for each square metre of crown, a common rule of thumb. <a href="https://www.asla.org/2016/01/05/urban-design-and-tree-planting-spaces/">ASLA</a></li>
+        <li><b>19%</b> Share of loam soil that can fill with storm water and drain again, so root room also slows floods. <a href="https://stormwater.pca.state.mn.us/soil_water_storage_properties">Minnesota Stormwater Manual</a></li>
       </ul>
     </div>
   </section>
 
   <section class="model" id="model">
     <div class="wrap">
-      <h2>Every shadow is calculated</h2>
+      <h2>How it works it out</h2>
       <div class="cols">
-        <div><h3>Sun</h3><p>The sun's height and direction come from the city's latitude, a mid-summer date and the solar hour.</p></div>
-        <div><h3>Growth</h3><p>Each species follows an S-shaped growth curve. Its final crown is capped by the soil you give it.</p></div>
-        <div><h3>Shade</h3><p>320 points on the sidewalks each send a ray toward the sun, every hour from 10:00 to 16:00. Buildings block it; crowns let some light through.</p></div>
-        <div><h3>Better spots</h3><p>The planner tries 158 positions for every tree and keeps the one that blocks the most sun, favouring stretches that are still bare.</p></div>
+        <div><h3>Shade</h3><p>320 points on the sidewalks each send a ray toward the sun, every hour from 10:00 to 16:00. Buildings block it, and crowns let some light through.</p></div>
+        <div><h3>Growth</h3><p>Each species follows an S-shaped growth curve. Its final crown is capped by the soil the budget buys.</p></div>
+        <div><h3>Layout</h3><p>For every number of trees, the planner tries 158 positions per tree, then lets each tree move once more. It tests three ways to balance the two sidewalks, and only picks a less even one if it adds 2 points of shade.</p></div>
+        <div><h3>Losses</h3><p>When trees can die, shade is the average of 12 possible futures. The street above shows one of them.</p></div>
       </div>
+      <h3>Where the prices come from</h3>
+      <p class="limits"><b>$3,500 per tree.</b> San Francisco put planting and early care at $8.9 to $11.5 million a year for about 2,900 trees, or roughly $3,100 to $4,000 each. <a href="https://default.sfplanning.org/plans-and-programs/planning-for-the-city/urban-forest-plan/UFP_Financing_Study_Exec_Sum_131216.pdf">City of San Francisco, 2013</a></p>
+      <p class="limits"><b>$900 per m³ of root room.</b> This is our planning assumption, and real prices vary widely. A 50-year study of soil cells implies about $460, before inflation. <a href="https://www.deeproot.com/silvapdfs/resources/articles/LifecycleCostAnalysis.pdf">Kestrel Design Group</a>, hosted by a company that sells them. Our 144 tests covered $565 to $1,308, with trees at $1,500 to $5,000. You can change both prices above.</p>
       <h3>How wide the crowns get, with 80 m³ of soil</h3>
       <div class="growth" id="growth"></div>
       <h3>What it leaves out</h3>
-      <p class="limits">Species sizes and growth rates are rounded, illustrative values, not local survey data. The model skips water, pests, pruning, cloud and air temperature, and it doesn't check whether a species suits your climate. The 4% yearly loss sits inside the 3.5 to 5.1% range Roman and Scatena found. Use it to compare ideas, then ask your city's tree team what grows well there.</p>
+      <p class="limits">Species sizes and growth rates are rounded, illustrative values, not local survey data. The model skips watering, pests, pruning, cloud and air temperature, and it doesn't check whether a species suits your climate. It plans one species at a time, but real streets should mix them so one pest can't take them all. The rain figure assumes the street drains into the soil and the soil starts out drained. The 4% yearly loss sits inside the 3.5 to 5.1% range <a href="https://earth.sas.upenn.edu/content/street-tree-survival-rates-meta-analysis-previous-studies-and-application-field-survey">Roman and Scatena</a> found. Use it to compare options, then ask your city's tree team and an engineer.</p>
     </div>
   </section>
 </main>
-<footer><p>Slow Shade, made for CrackleHacks 2026. Theme: plants. Typeface: Overpass.</p><a href="https://github.com/steventeng2022/slow-shade">Source code</a><a href="#top">Back to the street</a></footer>
+<footer><p>Root Room, made for UrbanForge 2026. It grew out of Slow Shade, our street shade simulator. Typeface: Overpass.</p><a href="#top">Back to the street</a></footer>
+<article id="brief" aria-hidden="true"></article>
 <script src="js/model.js"></script>
 <script src="js/render.js"></script>
 <script src="js/app.js"></script>
